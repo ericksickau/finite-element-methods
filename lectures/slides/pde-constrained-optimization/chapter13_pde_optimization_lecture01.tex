@@ -1,0 +1,479 @@
+\documentclass[11pt,aspectratio=169]{beamer}
+\usepackage{amsmath,amssymb,bm,tikz}
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{headline}{}
+\setbeamertemplate{footline}{\leavevmode\hbox{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=2.6ex,dp=1.1ex,right]{page number in head/foot}%
+    \insertframenumber/\inserttotalframenumber\hspace{0.35cm}
+  \end{beamercolorbox}}}
+\setbeamertemplate{frametitle}{\vspace{0.25cm}\insertframetitle\par\vspace{0.08cm}\hrule}
+\setbeamercolor{normal text}{fg=black,bg=white}
+\setbeamercolor{frametitle}{fg=black,bg=white}
+\setbeamercolor{structure}{fg=black}
+\setbeamersize{text margin left=0.7cm,text margin right=0.7cm}
+
+\newcommand{\dd}{\mathrm d}
+\newcommand{\Utrial}{\mathcal U_g}
+\newcommand{\Vzero}{\mathcal V_0}
+\newcommand{\Vhzero}{\mathcal V_{h,0}}
+\newcommand{\Mad}{\mathcal M_{\mathrm{ad}}}
+\newcommand{\bmpar}{\bm m}
+\newcommand{\bdir}{\bm d}
+\newcommand{\bU}{\bm U}
+\newcommand{\bW}{\bm W}
+\newcommand{\bF}{\bm F}
+\newcommand{\bK}{\bm K}
+\newcommand{\bR}{\bm R}
+
+\begin{document}
+
+\begin{frame}
+\centering\vfill
+{\LARGE\bfseries PDE-Constrained Optimization\par}
+\vspace{0.45cm}
+{\Large Lecture 1: Formulation and Direct Sensitivities\par}
+\vspace{0.45cm}
+Prashant K. Jha\par
+ME/BME 736\par
+\medskip
+\textit{December 1, 2026}
+\vfill
+\end{frame}
+
+\begin{frame}{Lecture outline}
+\begin{enumerate}
+\item Formulate an optimization problem governed by a PDE.
+\item Explain how changing a parameter affects the state and the objective.
+\item Derive the direct sensitivity equation and its FE form.
+\item Calculate an objective derivative for an axial bar.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Choosing the power of two heaters}
+\begin{columns}[c,onlytextwidth]
+\begin{column}{0.48\textwidth}
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,line width=0.8pt]
+\draw[fill=gray!8] (0,0) rectangle (5.5,2.55);
+\draw[line width=3pt,blue!65!black] (0,0)--(0,2.55);
+\node[blue!65!black,anchor=south west] at (0,2.72) {Cooled edge};
+\draw[teal!70!black,dashed,thick] (1.25,0.65) rectangle (2.95,1.9);
+\node[align=center,teal!65!black] at (2.1,1.275) {Target\\region};
+\filldraw[fill=orange!35,draw=orange!80!black] (3.68,1.56) rectangle (4.28,2.15);
+\filldraw[fill=orange!35,draw=orange!80!black] (3.68,0.4) rectangle (4.28,0.99);
+\node at (3.98,1.855) {1};
+\node at (3.98,0.695) {2};
+\node[below] at (2.75,-0.1) {Other edges insulated};
+\end{tikzpicture}
+\end{column}
+\begin{column}{0.47\textwidth}
+Consider steady heat conduction in a plate with two heaters (orange).
+\medskip
+\begin{itemize}
+\item \textbf{Choose:} the two heater powers.
+\item \textbf{Solve for:} the temperature field at those powers.
+\item \textbf{Minimize:} the temperature mismatch in the target region, with a penalty for using more power.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Identifying material parameters from an indentation test}
+\begin{columns}[c,onlytextwidth]
+\begin{column}{0.47\textwidth}
+\centering
+\begin{tikzpicture}[line width=0.8pt]
+\filldraw[fill=blue!9] (0,0) rectangle (5,1.35);
+\filldraw[fill=gray!28] (1.65,1.35) rectangle (3.35,2.17);
+\node at (2.5,1.76) {Punch};
+\node at (2.5,0.67) {Specimen};
+\draw[->,thick,orange!80!black] (2.5,3.05)--(2.5,2.28);
+\node[right] at (2.58,2.8) {Prescribed motion};
+\draw[thick] (0,0)--(5,0);
+\foreach \x in {0.15,0.45,...,4.95}
+  \draw[gray!85] (\x,0)--++(-0.15,-0.18);
+\end{tikzpicture}
+\end{column}
+\begin{column}{0.48\textwidth}
+Recall Assignment 6. The punch displacement is prescribed, and the
+test provides force measurements.
+\medskip
+\begin{itemize}
+\item \textbf{Choose:} material parameters.
+\item \textbf{Solve for:} the specimen displacement and recover the punch force.
+\item \textbf{Minimize:} the discrepancy between predicted and measured forces.
+\end{itemize}
+\end{column}
+\end{columns}
+\medskip
+In both examples, changing the parameters changes the PDE solution.
+\end{frame}
+
+\begin{frame}
+\centering\vfill
+{\Large\bfseries A scalar optimization problem\par}
+\vfill
+\end{frame}
+
+\begin{frame}{One optimization step with a scalar state}
+Choose the scalar control $m$ to minimize the objective $J(u,m)$.
+The state $u$ is also a scalar. The optimization problem is
+\[
+\boxed{\begin{aligned}
+\underset{u,m\in\mathbb R}{\text{Minimize}}\quad &J(u,m)\\
+\text{subject to}\quad &A(m)u=F(m).
+\end{aligned}}
+\]
+Assume $A(m)\ne 0$ for the controls under consideration.
+At iteration $k$, start with the current control $m^k$:
+\begin{enumerate}
+\item Solve for the state: $u(m^k)=F(m^k)/A(m^k)$.
+\item Evaluate the \textbf{reduced objective}:
+$\widehat J(m^k)=J(u(m^k),m^k)$.
+\item Use its slope $\widehat J'(m^k)$ to try a new control:
+\[
+m^{k+1}=m^k-\alpha_k\widehat J'(m^k).
+\]
+\end{enumerate}
+The step size $\alpha_k>0$ determines how far we move.
+How do we compute the slope when changing $m$ also changes $u$?
+\end{frame}
+
+\begin{frame}{Differentiate the scalar state equation}
+Write $J_m=\partial J/\partial m$ at fixed $u$ and
+$J_u=\partial J/\partial u$ at fixed $m$. On this slide a prime
+denotes differentiation with respect to $m$.
+
+For differentiable $A$, $F$, and $J$, apply the chain rule to
+$\widehat J(m)=J(u(m),m)$:
+\[
+\widehat J'(m)
+=J_m(u,m)+J_u(u,m)\,u'(m),
+\qquad u=u(m).
+\]
+To find $u'(m)$, differentiate $A(m)u(m)=F(m)$ and collect terms:
+\[
+\begin{aligned}
+A'(m)u(m)+A(m)u'(m)&=F'(m),\\
+A(m)u'(m)&=F'(m)-A'(m)u(m).
+\end{aligned}
+\]
+This is the \textbf{direct method}: solve for the state sensitivity $u'(m)$
+and use it in the chain rule. For a PDE, the same calculation starts
+from the variational state equation.
+\end{frame}
+
+\begin{frame}{The variational state equation}
+For a PDE, the state $u$ is a field. Let $\bmpar=(m_1,\ldots,m_M)^T$
+be the control vector in the admissible set $\Mad\subseteq\mathbb R^M$.
+The trial space $\Utrial$ satisfies the prescribed Dirichlet data $g$.
+The test functions in $\Vzero$ vanish on that boundary. The data $g$
+stay fixed as the controls change.
+\medskip
+
+At a given $\bmpar$, find $u\in\Utrial$ such that
+\begin{equation}
+\label{eq:l1-state}
+R(u,\bmpar;v)=\ell(\bmpar;v)-a(u,\bmpar;v)=0
+\qquad\text{for all }v\in\Vzero .
+\end{equation}
+Both $\ell$ and $a$ are linear in the test function $v$. The load
+$\ell$ is independent of $u$, while $a$ may be nonlinear in $u$.
+\end{frame}
+
+\begin{frame}{The objective and the PDE constraint}
+Let $J(u,\bmpar)$ be the scalar objective. We want to minimize it over
+admissible controls and states that satisfy the PDE:
+\[
+\begin{aligned}
+\text{Minimize}\quad &J(u,\bmpar),\quad u\in\Utrial,\quad\bmpar\in\Mad,\\
+\text{subject to}\quad &R(u,\bmpar;v)=0 \quad\text{for all }v\in\Vzero .
+\end{aligned}
+\]
+Assume the state equation has a unique solution $u(\bmpar)$ for each
+control under consideration. Substituting it into $J$ gives the
+\textbf{reduced objective}
+\[
+\widehat J(\bmpar)=J(u(\bmpar),\bmpar).
+\]
+We can now minimize over $\bmpar$ alone. Each evaluation of
+$\widehat J$ starts with a state solve at the chosen control.
+\end{frame}
+
+\begin{frame}{What changes when we vary a control}
+At an interior control $\bmpar\in\Mad$, choose a direction
+$\bdir\in\mathbb R^M$. For sufficiently small $\epsilon$,
+$\bmpar_\epsilon=\bmpar+\epsilon\bdir$ stays admissible.
+\medskip
+
+Compare two evaluations at $\bmpar_\epsilon$:
+\begin{itemize}
+\item $J(u,\bmpar_\epsilon)$ changes the control with the old state
+$u=u(\bmpar)$ held fixed.
+\item $\widehat J(\bmpar_\epsilon)=J(u_\epsilon,\bmpar_\epsilon)$ uses
+the new state $u_\epsilon=u(\bmpar_\epsilon)$ obtained by solving
+\eqref{eq:l1-state} at $\bmpar_\epsilon$.
+\end{itemize}
+The first isolates the explicit dependence of $J$ on the control.
+The second also includes the change in the state. For the optimization,
+we need the derivative of the second expression.
+\end{frame}
+
+\begin{frame}{Example: estimate Young's modulus of an axial bar}
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,line width=0.85pt]
+\draw[fill=gray!12] (0,0) rectangle (8,0.52);
+\draw[thick] (0,-0.15)--(0,0.67);
+\foreach \y in {-0.12,0.08,...,0.6}
+  \draw[gray!90] (0,\y)--++(-0.18,-0.15);
+\draw[->,thick,orange!80!black] (8,0.26)--(9.35,0.26)
+  node[right] {$\overline P=10\,\mathrm{kN}$};
+\node[below] at (0,-0.19) {$x=0$};
+\node[below] at (8,-0.19) {$x=L$};
+\node at (4,0.26) {$E=mE_{\mathrm{ref}},\qquad\text{area }A$};
+\end{tikzpicture}
+\par\raggedright
+The bar has $L=1\,\mathrm m$, constant area $A=100\,\mathrm{mm}^2$,
+and reference modulus $E_{\mathrm{ref}}=100\,\mathrm{GPa}$.
+The control $m>0$ is dimensionless. The end force $\overline P$ is fixed.
+\medskip
+
+Let $u(x)$ be the axial displacement. Primes denote $x$ derivatives:
+\[
+-(EAu')'=0\quad\text{in }(0,L),\qquad
+u(0)=0,\qquad EAu'(L)=\overline P .
+\]
+A test gives the tip displacement $u_{\mathrm{obs}}=0.8\,\mathrm{mm}$.
+We will choose $m$ to match that measurement.
+\end{frame}
+
+\begin{frame}{The bar's variational form and objective}
+The trial and test spaces are both
+$\Vzero=\{v\in H^1(0,L):v(0)=0\}$ because the prescribed displacement is zero.
+The axial-bar forms are
+\[
+\ell(v)=\overline P\,v(L),\qquad
+a(u,m;v)=mE_{\mathrm{ref}}A\int_0^L u'v'\,\dd x .
+\]
+At a given $m$, find $u\in\Vzero$ such that
+\begin{equation}
+\label{eq:l1-bar-state}
+R(u,m;v)=\overline P\,v(L)-mE_{\mathrm{ref}}A\int_0^L u'v'\,\dd x
+=0\qquad\text{for all }v\in\Vzero .
+\end{equation}
+Use the normalized tip-displacement mismatch in the objective:
+\begin{equation}
+\label{eq:l1-bar-objective}
+J(u,m)=\frac12\left(\frac{u(L)-u_{\mathrm{obs}}}{u_{\mathrm{obs}}}\right)^2 .
+\end{equation}
+\end{frame}
+
+\begin{frame}{Variations with respect to the state and the control}
+Use a scalar perturbation $s$. For the state variation in direction
+$z\in\Vzero$, replace $u$ by $u+s z$ and differentiate at $s=0$ with
+$\bmpar$ fixed:
+\[
+\begin{aligned}
+\delta_u J(u,\bmpar;z)&=\left.\frac{\dd}{\dd s}J(u+s z,\bmpar)\right|_{s=0},\\
+\delta_u R(u,\bmpar;v)[z]&=\left.\frac{\dd}{\dd s}R(u+s z,\bmpar;v)\right|_{s=0}.
+\end{aligned}
+\]
+For the control derivative, replace $\bmpar$ by $\bmpar+s\bdir$
+and hold $u$ fixed:
+\[
+\begin{aligned}
+\delta_{\bmpar} J(u,\bmpar;\bdir)&=\left.\frac{\dd}{\dd s}J(u,\bmpar+s\bdir)\right|_{s=0},\\
+\delta_{\bmpar} R(u,\bmpar;v)[\bdir]&=\left.\frac{\dd}{\dd s}R(u,\bmpar+s\bdir;v)\right|_{s=0}.
+\end{aligned}
+\]
+The test function $v$ stays fixed in both residual derivatives.
+\end{frame}
+
+\begin{frame}{The bar: vary the displacement at fixed modulus}
+Take $z\in\Vzero$ so that $u+s z$ still satisfies the fixed-end condition.
+Insert $u+s z$ into the residual \eqref{eq:l1-bar-state}:
+\[
+\begin{aligned}
+R(u+s z,m;v)
+&=\overline P\,v(L)-m E_{\mathrm{ref}}A
+  \int_0^L (u'+s z')v'\,\dd x\\
+&=R(u,m;v)-s mE_{\mathrm{ref}}A\int_0^L z'v'\,\dd x .
+\end{aligned}
+\]
+Differentiate at $s=0$ to get
+$\delta_u R(u,m;v)[z]=-mE_{\mathrm{ref}}A\int_0^L z'v'\,\dd x$.
+\medskip
+
+In the objective \eqref{eq:l1-bar-objective}, the perturbed tip
+displacement is $u(L)+s z(L)$. Hence
+\[
+\delta_uJ(u,m;z)=
+\left.\frac{\dd}{\dd s}\frac12
+\left(\frac{u(L)+s z(L)-u_{\mathrm{obs}}}{u_{\mathrm{obs}}}\right)^2\right|_{s=0}
+=\frac{u(L)-u_{\mathrm{obs}}}{u_{\mathrm{obs}}^2}\,z(L).
+\]
+\end{frame}
+
+\begin{frame}{The bar: vary the modulus at fixed displacement}
+For the scalar control, take direction $1$. Replace $m$ by $m+s$ in
+\eqref{eq:l1-bar-state} while holding $u$ and $v$ fixed:
+\[
+\begin{aligned}
+R(u,m+s;v)
+ &=\overline P\,v(L)-(m+s)E_{\mathrm{ref}}A\int_0^L u'v'\,\dd x\\
+ &=R(u,m;v)-sE_{\mathrm{ref}}A\int_0^L u'v'\,\dd x .
+\end{aligned}
+\]
+Taking the derivative at $s=0$ gives
+\[
+\delta_m R(u,m;v)[1]=-E_{\mathrm{ref}}A\int_0^L u'v'\,\dd x .
+\]
+The expression for $J$ in \eqref{eq:l1-bar-objective} contains no $m$,
+so $J(u,m+s)=J(u,m)$ and $\delta_m J(u,m;1)=0$.
+If we solve the state equation at $m+s$ instead, the displacement
+changes. That change contributes to the reduced derivative.
+\end{frame}
+
+\begin{frame}{Expand the objective in two steps}
+Assume $J$ is twice continuously differentiable near $(u,\bmpar)$.
+First hold $\bmpar+\Delta\bmpar$ fixed and expand in $u$:
+\[
+\begin{aligned}
+J(u+\Delta u,\bmpar+\Delta\bmpar)
+&=J(u,\bmpar+\Delta\bmpar)
++\delta_u J(u,\bmpar+\Delta\bmpar;\Delta u)\\
+&\quad+O(\|\Delta u\|^2).
+\end{aligned}
+\]
+
+Now expand $J$ and $\delta_u J$ on the right about $\bmpar$, keeping
+$u$ and $\Delta u$ fixed:
+\[
+\begin{aligned}
+J(u+\Delta u,\bmpar+\Delta\bmpar)
+&=J(u,\bmpar)+\delta_{\bmpar}J(u,\bmpar;\Delta\bmpar)
++\delta_u J(u,\bmpar;\Delta u)\\
+&\quad+\underbrace{\delta_{\bmpar}\delta_u J(u,\bmpar;\Delta u,\Delta\bmpar)}_{\text{control variation of }\delta_u J}
++O(\|\Delta u\|^2+\|\Delta\bmpar\|^2).
+\end{aligned}
+\]
+The mixed term is $O(\|\Delta u\|\,\|\Delta\bmpar\|)$ because it is
+linear in each increment.
+\end{frame}
+
+\begin{frame}{The chain rule for the reduced objective}
+Solve the state equation at $\bmpar$ and $\bmpar_\epsilon=\bmpar+\epsilon\bdir$
+to obtain $u$ and $u_\epsilon$. Assume $u_\epsilon$ is twice continuously
+differentiable in $\epsilon$. Its derivative at zero is the state
+sensitivity $w$. The Dirichlet data stay fixed, so $w\in\Vzero$.
+\medskip
+
+Substitute these increments into the expansion on slide~16:
+\[
+\Delta u=u_\epsilon-u=\epsilon w+O(\epsilon^2),
+\qquad \Delta\bmpar=\epsilon\bdir .
+\]
+Both first variations are linear in their directions. The mixed term
+and the quadratic remainder are $O(\epsilon^2)$, so
+\[
+\begin{aligned}
+\widehat J(\bmpar+\epsilon\bdir)-\widehat J(\bmpar)
+&=\epsilon\bigl[\delta_u J(u,\bmpar;w)
++\delta_{\bmpar}J(u,\bmpar;\bdir)\bigr]+O(\epsilon^2).
+\end{aligned}
+\]
+Divide by $\epsilon$ and take $\epsilon\to0$. The remainder after
+division is $O(|\epsilon|)$ and tends to zero:
+\begin{equation}
+\label{eq:l1-reduced-derivative}
+\boxed{\delta\widehat J(\bmpar;\bdir)
+=\delta_u J(u,\bmpar;w)+\delta_{\bmpar}J(u,\bmpar;\bdir).}
+\end{equation}
+\end{frame}
+
+\begin{frame}{The direct sensitivity equation}
+Fix $v\in\Vzero$ and assume $R$ is differentiable in $(u,\bmpar)$.
+The state solve at $\bmpar_\epsilon$ gives
+$R(u_\epsilon,\bmpar_\epsilon;v)=0$ for every small $\epsilon$.
+Differentiate at $\epsilon=0$ using the same chain rule as for $J$,
+with $v$ held fixed:
+\[
+\begin{aligned}
+0&=\left.\frac{\dd}{\dd\epsilon}R(u_\epsilon,\bmpar_\epsilon;v)\right|_{\epsilon=0}\\
+ &=\delta_u R(u,\bmpar;v)[w]+\delta_{\bmpar}R(u,\bmpar;v)[\bdir].
+\end{aligned}
+\]
+Move the control derivative to the right. Find $w\in\Vzero$ from
+\begin{equation}
+\label{eq:l1-direct}
+\boxed{\delta_u R(u,\bmpar;v)[w]
+=-\delta_{\bmpar}R(u,\bmpar;v)[\bdir]\qquad\text{for all }v\in\Vzero .}
+\end{equation}
+This is a linear problem for $w$ at the known state $u$ and control
+$\bmpar$. Assume it has a unique solution.
+\end{frame}
+
+\begin{frame}{The bar: check the sensitivity against the exact solution}
+The exact solution for the bar at control $m$ is
+\[
+u(x;m)=\frac{\overline P x}{m E_{\mathrm{ref}}A}.
+\]
+Differentiate with respect to $m$ at fixed $x$:
+\[
+w(x)=\frac{\partial u(x;m)}{\partial m}
+=-\frac{\overline P x}{m^2 E_{\mathrm{ref}}A}
+=-\frac{u(x;m)}{m}.
+\]
+To check this result, use the variations from slides~14 and~15 in
+the sensitivity equation \eqref{eq:l1-direct} for direction $1$:
+\[
+-mE_{\mathrm{ref}}A\int_0^L w'v'\,\dd x
+=E_{\mathrm{ref}}A\int_0^L u'v'\,\dd x
+\qquad\text{for all }v\in\Vzero .
+\]
+The exact derivative satisfies $w(0)=0$ and $w'=-u'/m$. Substituting
+$w'$ into the left-hand side gives the right-hand side for every $v$.
+By uniqueness, the sensitivity equation gives the same $w$.
+\end{frame}
+
+\begin{frame}{The bar: evaluate the reduced derivative}
+Since $E_{\mathrm{ref}}A/L=10\,\mathrm{kN/mm}$, at $m=1$ we have
+\[
+u(L)=1.0\,\mathrm{mm},\qquad w(L)=-u(L)/m=-1.0\,\mathrm{mm}.
+\]
+Use the chain rule \eqref{eq:l1-reduced-derivative} and the bar's
+variations from slides~14 and~15:
+\[
+\begin{aligned}
+\frac{\dd\widehat J}{\dd m}
+  &=\delta_u J(u,m;w)+\underbrace{\delta_m J(u,m;1)}_{0}\\
+  &=\frac{u(L)-u_{\mathrm{obs}}}{u_{\mathrm{obs}}^2}\,w(L).
+\end{aligned}
+\]
+At $m=1$ the derivative is $(1.0-0.8)(-1.0)/0.8^2=-0.3125$.
+The predicted tip displacement is too large. A small increase in
+$m$ makes the bar stiffer, so the mismatch decreases.
+\end{frame}
+
+\begin{frame}{A gradient with several controls}
+For gradient component $i$, take $\bdir=\bm e_i$, the $i$th coordinate
+vector in $\mathbb R^M$. Solve \eqref{eq:l1-direct} for the sensitivity
+in that direction and substitute it into \eqref{eq:l1-reduced-derivative}.
+\medskip
+
+The state stays the same for all directions. Each control can give a
+different right-hand side in the sensitivity equation, so the full
+gradient generally takes $M$ sensitivity solves after the state solve.
+\medskip
+
+On a fixed mesh, the same sensitivity equation uses the FE state $u_h$
+and seeks the FE sensitivity $w_h\in\Vhzero$ with tests $v_h\in\Vhzero$,
+where $\Vhzero$ is the FE subspace of $\Vzero$.
+\medskip
+
+\textbf{Next lecture:} We will use an adjoint to compute the gradient
+without first solving for these sensitivities.
+\end{frame}
+
+\end{document}

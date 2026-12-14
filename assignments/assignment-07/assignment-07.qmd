@@ -1,0 +1,310 @@
+---
+title: "Assignment 7: Transient FEM"
+subtitle: "ME/BME 736 — Advanced Finite Element Methods"
+author: "Prashant K. Jha"
+date: "29 November, 2026"
+format:
+  html:
+    embed-resources: true
+    format-links: false
+    other-links:
+      - text: PDF
+        href: ../assignment-07.pdf
+        icon: file-pdf
+  pdf: default
+---
+
+Show the main steps in each derivation.
+
+Submit the written derivations and algorithm for Problem 1, and the completed
+notebook for Problem 2 with code, outputs, and answers. Name the notebook
+`lastname_assignment07.ipynb`. Before submitting it, restart its kernel and
+run all cells in order.
+
+# Transient linear elasticity {.problem marks="40"}
+
+## Governing equations, boundary conditions, and initial conditions
+
+Let $\Om\subset\R^d$, $d=2$ or $3$, be a bounded Lipschitz domain occupied
+by a linear elastic body. Its boundary is divided into a
+prescribed-displacement portion $\Gam_u$ and a prescribed-traction portion
+$\Gam_t$, with
+
+$$
+\partial\Om=\overline{\Gam_u}\cup\overline{\Gam_t},
+\qquad
+\Gam_u\cap\Gam_t=\varnothing.
+$$
+
+The displacement is $\bu(\bx,t)$. Define its velocity and acceleration by
+
+$$
+\dot{\bu}:=\frac{\partial\bu}{\partial t},
+\qquad
+\ddot{\bu}:=\frac{\partial^2\bu}{\partial t^2}.
+$$
+
+The infinitesimal strain and stress are
+
+$$
+\beps(\bu)=\frac12\left(\grad\bu+(\grad\bu)^T\right),
+\qquad
+\bsig(\bu)=\mathbb C:\beps(\bu),
+$$
+
+where $\mathbb C$ is a given, time-independent elasticity tensor with the
+usual elastic symmetries. The density $\rho>0$ is constant.
+
+For a given final time $t_f>0$, the governing equation and boundary
+conditions for $0<t\le t_f$ are
+
+$$
+\begin{aligned}
+\rho\ddot{\bu}-\divg\bsig(\bu)
+&=\rho\bb(\bx,t)&&\text{in }\Om,\\
+\bu&=\bm 0&&\text{on }\Gam_u,\\
+\bsig(\bu)\bn&=\overline{\bt}(\bx,t)&&\text{on }\Gam_t.
+\end{aligned}
+$$ {#eq-a7-strong}
+
+Here $\bb$ is the prescribed body force per unit mass,
+$\overline{\bt}$ is the prescribed traction, and $\bn$ is the outward unit
+normal.
+
+The initial conditions are
+
+$$
+\bu(\bx,0)=\bu_0(\bx),
+\qquad
+\dot{\bu}(\bx,0)=\bv_0(\bx).
+$$ {#eq-a7-initial-data}
+
+The prescribed initial displacement and velocity vanish on $\Gam_u$.
+Assume sufficient regularity for the following derivations.
+
+## 1. Spatial variational formulation
+
+Define the spatial trial and test spaces. Starting from
+@eq-a7-strong, derive the variational equation
+
+$$
+m(\ddot{\bu},\bv)+a_{\mathrm{el}}(\bu,\bv)
+=\ell_{\mathrm{el}}(t;\bv).
+$$ {#eq-a7-variational}
+
+Give the integrals defining the mass form $m$, elastic bilinear form
+$a_{\mathrm{el}}$, and load functional $\ell_{\mathrm{el}}$.
+Show the boundary integral arising from integration by parts and explain
+how the boundary conditions are used.
+
+## 2. Central-difference time discretization
+
+Let
+
+$$
+t_n=n\Delta t,\qquad n=0,\ldots,N_t,\qquad
+N_t\Delta t=t_f,\qquad N_t\ge2,
+$$
+
+where $\Delta t>0$ is constant. Let $\bu^n(\bx)$ approximate
+$\bu(\bx,t_n)$. Space has not yet been discretized.
+
+Use the central-difference approximation
+
+$$
+\ddot{\bu}(\bx,t_n)
+\approx
+\frac{\bu^{n+1}(\bx)-2\bu^n(\bx)+\bu^{n-1}(\bx)}
+{\Delta t^2}.
+$$ {#eq-a7-central-difference}
+
+Substitute @eq-a7-central-difference into @eq-a7-variational at $t_n$,
+for $n=1,\ldots,N_t-1$. Rearrange the result so that only terms involving
+the unknown $\bu^{n+1}$ remain on the left.
+
+## 3. FE approximation of the time-step problem
+
+Use a fixed mesh and continuous, piecewise-linear displacement fields.
+Define the FE space $\Vhzero$, including the prescribed-displacement
+condition.
+
+Apply the FE approximation to the time-discrete equation obtained in
+Task 2. Given $\bu_h^n$ and $\bu_h^{n-1}$, write the problem for the
+unknown $\bu_h^{n+1}$ as
+
+$$
+A(\bu_h^{n+1},\bv_h)=L_n(\bv_h)
+\qquad\forall\bv_h\in\Vhzero.
+$$ {#eq-a7-fe-time-step}
+
+Give explicit expressions for $A$ and $L_n$ in terms of $m$,
+$a_{\mathrm{el}}$, and $\ell_{\mathrm{el}}$.
+
+Using scalar nodal basis functions $\phi_i$, write
+
+$$
+\bu_h^n(\bx)=\sum_{i=1}^{N_n}\phi_i(\bx)\bm U_i^n,
+$$
+
+where $N_n$ is the number of nodes and $\bm U_i^n\in\R^d$ contains the
+displacement coefficients at node $i$.
+
+Let $\bU^n$ collect the free displacement coefficients. Obtain the
+corresponding matrix equation for $\bU^{n+1}$, and define the mass matrix,
+stiffness matrix, and load vector.
+
+### First-step formula provided
+
+Let $\bu_h^0$ and $\bv_h^0$ be FE approximations of the initial displacement
+and velocity, both belonging to $\Vhzero$. Find the initial acceleration
+$\bm a_h^0\in\Vhzero$ from
+
+$$
+m(\bm a_h^0,\bv_h)
+=\ell_{\mathrm{el}}(0;\bv_h)
+-a_{\mathrm{el}}(\bu_h^0,\bv_h)
+\qquad\forall\bv_h\in\Vhzero.
+$$ {#eq-a7-initial-acceleration}
+
+Then set
+
+$$
+\bu_h^1=\bu_h^0+\Delta t\,\bv_h^0
++\frac{\Delta t^2}{2}\bm a_h^0.
+$$ {#eq-a7-first-step}
+
+## 4. Time-stepping algorithm
+
+After initialization, the displacement fields at $t_0=0$ and
+$t_1=\Delta t$ are available.
+
+Write an algorithm for computing
+
+$$
+\bu_h^2,\bu_h^3,\ldots,\bu_h^{N_t}.
+$$
+
+Your algorithm must specify:
+
+1. For the computation of $\bu_h^2$, what is unknown, which displacement
+   fields are known, and when the prescribed loads are evaluated.
+2. The linear variational problem solved at each subsequent step.
+3. How the stored displacement fields are updated after each solve.
+
+Pseudocode is sufficient.
+
+# Transient bending of a cantilever beam {.problem marks="60"}
+
+Create a new FEniCSx notebook implementing the method from Problem 1.
+You may use the [heat notebook](https://github.com/CEADpx/finite-element-methods/blob/main/notebooks/transient/heat_theta.ipynb)
+and the [Assignment 5 elasticity notebook](https://github.com/CEADpx/finite-element-methods/blob/main/assignments/assignment-05/notebooks/problem1.ipynb)
+as references.
+
+## Problem
+
+A rectangular beam is clamped at its left end and carries a downward traction
+at its right end. The traction increases linearly from zero and is then held
+constant.
+
+![Beam geometry and boundary conditions. Coordinates are in metres.](figures/beam.svg){width="90%"}
+
+Use the domain and boundary portions
+
+$$
+\Om=(0,L)\times(0,H),\qquad L=1\ \mathrm m,\quad H=0.2\ \mathrm m,
+$$
+
+$$
+\Gam_u=\{0\}\times(0,H),\qquad
+\Gam_L=\{L\}\times(0,H),\qquad
+\Gam_f=\partial\Om\setminus(\Gam_u\cup\Gam_L).
+$$
+
+Use a plane-stress model with
+
+$$
+E=70\times10^9\ \mathrm{Pa},\qquad
+\nu=0.3,\qquad
+\rho=2700\ \mathrm{kg/m^3},
+$$
+
+$$
+\bsig(\bu)=2\mu\beps(\bu)
++\lambda_{\mathrm{ps}}\tr(\beps(\bu))\bI,\qquad
+\mu=\frac{E}{2(1+\nu)},\qquad
+\lambda_{\mathrm{ps}}=\frac{E\nu}{1-\nu^2}.
+$$
+
+For $0<t\le t_f=0.004\ \mathrm s$, the governing equations and boundary
+conditions are
+
+$$
+\begin{aligned}
+\rho\ddot{\bu}-\divg\bsig(\bu)&=\bm0&&\text{in }\Om,\\
+\bu&=\bm0&&\text{on }\Gam_u,\\
+\bsig(\bu)\bn&=(0,-p(t))^T&&\text{on }\Gam_L,\\
+\bsig(\bu)\bn&=\bm0&&\text{on }\Gam_f,
+\end{aligned}
+$$ {#eq-a7-beam-strong}
+
+with $\bu(\bx,0)=\dot{\bu}(\bx,0)=\bm0$. The prescribed traction magnitude is
+
+$$
+p(t)=
+\begin{cases}
+p_0t/t_r,&0\le t\le t_r,\\
+p_0,&t>t_r,
+\end{cases}
+\qquad
+p_0=10^5\ \mathrm{Pa},\quad t_r=0.0005\ \mathrm s.
+$$
+
+Measure the average downward displacement of the loaded end:
+
+$$
+\delta_h(t_n)=-\frac1H\int_{\Gam_L}u_{h,2}(\bx,t_n)\,\ds,
+$$ {#eq-a7-beam-deflection}
+
+where $u_{h,2}$ is the vertical displacement component.
+
+## 1. Mesh, space, and boundary conditions (10 marks)
+
+Create a uniform rectangular grid with 20 subdivisions along the length and
+4 along the height. Split each rectangle into two triangles using
+$\texttt{mesh.DiagonalType.right}$. Use continuous $P_1$
+vector fields and impose the prescribed displacement. Plot the mesh with the
+clamped and loaded edges identified. Report the number of elements and the
+number of displacement DOFs, including prescribed DOFs.
+
+## 2. Variational forms (15 marks)
+
+Implement $m$, $a_{\mathrm{el}}$, and $\ell_{\mathrm{el}}$ for
+@eq-a7-beam-strong, followed by the time-step forms $A$ and $L_n$ from
+Problem 1. Use the mass form without replacing its matrix by a diagonal
+matrix.
+
+## 3. Initialization and time stepping (20 marks)
+
+Implement the first-step initialization and central-difference algorithm
+from Problem 1. Use $\Delta t=2\times10^{-6}\ \mathrm s$ and advance to
+$t_f$. Record $\delta_h(t_n)$ at every displacement time level, including
+$t_0$ and $t_1$. The specified time step is stable for this mesh.
+
+## 4. Results (10 marks)
+
+Plot $\delta_h$ against time. Plot the vertical displacement field at
+$t=0.001$, $0.002$, and $0.004\ \mathrm s$, using one color scale.
+Report $\delta_h(t_f)$ and the largest value of $\delta_h(t_n)$ over the
+computed time levels, both in mm.
+
+## 5. Time-step comparison (5 marks)
+
+Repeat the calculation with $\Delta t=10^{-6}\ \mathrm s$ on the same mesh.
+Overlay the two displacement histories and tabulate the final and largest
+displacements for both time steps. Report the relative change in final
+displacement as
+
+$$
+\frac{|\delta_{h,\Delta t}(t_f)-\delta_{h,\Delta t/2}(t_f)|}
+{|\delta_{h,\Delta t/2}(t_f)|}.
+$$

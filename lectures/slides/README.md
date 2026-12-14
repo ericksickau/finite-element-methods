@@ -2,10 +2,36 @@
 
 Lecture materials are grouped by topic.
 
+## `pde-constrained-optimization/`
+
+- Lecture 1, formulation and direct sensitivities:
+  [PDF](pde-constrained-optimization/chapter13_pde_optimization_lecture01.pdf) · [LaTeX](pde-constrained-optimization/chapter13_pde_optimization_lecture01.tex).
+- Independent reading, load calibration in linear elasticity:
+  [PDF](pde-constrained-optimization/chapter13_pde_optimization_reading.pdf) · [LaTeX](pde-constrained-optimization/chapter13_pde_optimization_reading.tex) · [FEniCSx notebook](../../notebooks/optimization/elasticity_load_calibration.ipynb).
+
+## `transient-fem/`
+
+- Lecture 1, heat conduction through spatial discretization and the theta method:
+  [PDF](transient-fem/chapter12_transient_lecture01.pdf) · [LaTeX](transient-fem/chapter12_transient_lecture01.tex).
+- Lecture 2, time-step variational forms and a localized-heater FEniCSx example:
+  [PDF](transient-fem/chapter12_transient_lecture02.pdf) · [LaTeX](transient-fem/chapter12_transient_lecture02.tex).
+
+Both decks use Chapter 4's thermal notation and boundary-flux convention.
+The [Lecture 2 notebook](../../notebooks/transient/heat_theta.ipynb) contains
+the full heat-equation implementation and saved results. Consistency and
+stability receive a brief comparison in the slides.
+
 ## `nonlinear-fem/`
 
 - Large deformation and reference formulation: [PDF](nonlinear-fem/chapter11_large_deformation_lecture01.pdf) · [LaTeX](nonlinear-fem/chapter11_large_deformation_lecture01.tex).
 - Newton iteration and the tangent system: [PDF](nonlinear-fem/chapter11_newton_lecture02.pdf) · [LaTeX](nonlinear-fem/chapter11_newton_lecture02.tex).
+- Nonlinear solution and FEniCSx implementation: [PDF](nonlinear-fem/chapter11_nonlinear_implementation_lecture03.pdf) · [LaTeX](nonlinear-fem/chapter11_nonlinear_implementation_lecture03.tex).
+- Nonlinear diffusion and reaction: [PDF](nonlinear-fem/chapter11_nonlinear_diffusion_lecture04.pdf) · [LaTeX](nonlinear-fem/chapter11_nonlinear_diffusion_lecture04.tex).
+
+The [cantilever notebook](../../notebooks/nonlinear/hyperelasticity_newton.ipynb)
+for Lecture 3 uses UFL differentiation. The follow-up
+[diffusion and reaction notebook](../../notebooks/nonlinear/nonlinear_diffusion_reaction.ipynb)
+for Lecture 4 supplies the residual and tangent explicitly.
 
 ## `finite-element-assembly/`
 
